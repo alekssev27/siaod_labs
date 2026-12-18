@@ -1,0 +1,16 @@
+n,algorithm,comparisons
+1000,linear,999
+1000,binary,17
+1000,interpolation,3995
+3000,linear,2999
+3000,binary,21
+3000,interpolation,11995
+10000,linear,9999
+10000,binary,25
+10000,interpolation,39995
+30000,linear,29999
+30000,binary,27
+30000,interpolation,119995
+100000,linear,99999
+100000,binary,31
+100000,interpolation,399995

@@ -1,0 +1,37 @@
+text,n,m,pattern,algorithm,occurrences,comparisons,ms
+small,100000,4,gfgd,naive,49,116970,6.757875002222136
+small,100000,4,gfgd,kmp,49,114503,4.06291701074224
+small,100000,4,gfgd,rabin_karp,49,196,11.148833989864215
+small,100000,4,gfgd,boyer_moore,49,36207,4.0540830086683854
+small,100000,16,cbgcgacgdcdfccde,naive,1,116688,6.834458006778732
+small,100000,16,cbgcgacgdcdfccde,kmp,1,114274,4.080625003552996
+small,100000,16,cbgcgacgdcdfccde,rabin_karp,1,16,13.673625013325363
+small,100000,16,cbgcgacgdcdfccde,boyer_moore,1,15084,1.557374998810701
+small,100000,64,dabafecbgfcbeaggabffcabaefagccffaeaadbdgaaebgbfdecfbcfdeaegdcfae,naive,1,116457,6.70595899282489
+small,100000,64,dabafecbgfcbeaggabffcabaefagccffaeaadbdgaaebgbfdecfbcfdeaegdcfae,kmp,1,114080,4.02849999954924
+small,100000,64,dabafecbgfcbeaggabffcabaefagccffaeaadbdgaaebgbfdecfbcfdeaegdcfae,rabin_karp,1,64,13.779834000160918
+small,100000,64,dabafecbgfcbeaggabffcabaefagccffaeaadbdgaaebgbfdecfbcfdeaegdcfae,boyer_moore,1,22881,2.440458003547974
+natural,100000,4,nimo,naive,7,104872,6.284374991082586
+natural,100000,4,nimo,kmp,7,103993,3.5279169969726354
+natural,100000,4,nimo,rabin_karp,7,28,12.748875000397675
+natural,100000,4,nimo,boyer_moore,7,30240,3.5730420058825985
+natural,100000,16,ukide titivave l,naive,1,109565,6.488165992777795
+natural,100000,16,ukide titivave l,kmp,1,108829,3.7490000104298815
+natural,100000,16,ukide titivave l,rabin_karp,1,16,13.846417001332156
+natural,100000,16,ukide titivave l,boyer_moore,1,9871,1.179458005935885
+natural,100000,64,idi baro lute vebidoduni bumokudike kivenada lumibimate silelumo,naive,1,109468,6.483832999947481
+natural,100000,64,idi baro lute vebidoduni bumokudike kivenada lumibimate silelumo,kmp,1,108675,3.7350409984355792
+natural,100000,64,idi baro lute vebidoduni bumokudike kivenada lumibimate silelumo,rabin_karp,1,64,13.755541993305087
+natural,100000,64,idi baro lute vebidoduni bumokudike kivenada lumibimate silelumo,boyer_moore,1,6115,0.6994580035097897
+binary,100000,4,baaa,naive,6218,187566,9.82079200912267
+binary,100000,4,baaa,kmp,6218,143875,6.139457997051068
+binary,100000,4,baaa,rabin_karp,6218,24872,12.761250007315539
+binary,100000,4,baaa,boyer_moore,6218,70095,5.672500003129244
+binary,100000,16,bbaababbbbabaabb,naive,1,200130,10.170916997594759
+binary,100000,16,bbaababbbbabaabb,kmp,1,135656,5.655750006553717
+binary,100000,16,bbaababbbbabaabb,rabin_karp,1,16,13.654333000886254
+binary,100000,16,bbaababbbbabaabb,boyer_moore,1,53431,4.110833004233427
+binary,100000,64,aaababbaababaaaaabbabbaabbabaaaaabbaabaabbabbbbababaabaabbababab,naive,1,199668,10.142874991288409
+binary,100000,64,aaababbaababaaaaabbabbaabbabaaaaabbaabaabbabbbbababaabaabbababab,kmp,1,135631,5.643708005663939
+binary,100000,64,aaababbaababaaaaabbabbaabbabaaaaabbaabaabbabbbbababaabaabbababab,rabin_karp,1,64,13.558958991779946
+binary,100000,64,aaababbaababaaaaabbabbaabbabaaaaabbaabaabbabbbbababaabaabbababab,boyer_moore,1,35834,2.7799580129794776

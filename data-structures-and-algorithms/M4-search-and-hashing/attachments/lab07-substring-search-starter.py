@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ЛР 7. Сравнительный анализ КМП, Рабина–Карпа и Бойера–Мура — стартовая заготовка.
-
-Заготовка — это каркас, а не решение: заполните все TODO самостоятельно
-в соответствии с КИМ-07 и правилами использования генеративного ИИ
-(docs/ai-verification.md).
+"""ЛР 7. Сравнительный анализ КМП, Рабина–Карпа и Бойера–Мура.
 
 Соглашения:
 - каждая функция поиска возвращает пару (occurrences, comparisons):
   список ВСЕХ индексов вхождений шаблона (включая перекрывающиеся,
   по возрастанию) и число выполненных сравнений символов;
 - пустой шаблон считаем не встречающимся: возвращаем ([], 0);
-- таблицу плохого символа стройте словарём {символ: индекс}, а не списком
+- таблица плохого символа строится словарём {символ: индекс}, а не списком
   на 256 позиций — тексты могут содержать произвольные символы Юникода.
 
 Запуск: python lab07-substring-search-starter.py --variant N
 """
+
 from __future__ import annotations
 
 import argparse
+import csv
+import json
 import random
 import statistics
 import time
+from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # 1. Алгоритмы поиска подстрок (реализуются вручную, без re и str.find
@@ -30,66 +30,146 @@ import time
 
 
 def naive_search(text: str, pattern: str) -> tuple[list[int], int]:
-    """Наивный поиск со сдвигом на одну позицию. Ожидаемая сложность: TODO.
-
-    Эталон для сверки остальных алгоритмов: прост настолько, что в его
-    корректности легко убедиться. Считайте каждое сравнение символов.
-    """
-    # TODO: двойной цикл; прерывать внутренний цикл при первом несовпадении
-    raise NotImplementedError
+    """Наивный поиск, O(nm) в худшем случае."""
+    n, m = len(text), len(pattern)
+    if not m or m > n:
+        return [], 0
+    occurrences, comparisons = [], 0
+    for start in range(n - m + 1):
+        for j in range(m):
+            comparisons += 1
+            if text[start + j] != pattern[j]:
+                break
+        else:
+            occurrences.append(start)
+    return occurrences, comparisons
 
 
 def prefix_function(pattern: str) -> list[int]:
-    """Префикс-функция шаблона: pi[i] — длина наибольшего собственного
-    префикса подстроки pattern[:i+1], совпадающего с её суффиксом.
-
-    Ожидаемая сложность построения: TODO (обосновать в отчёте).
-    """
-    # TODO: реализовать за линейное время (переходы по pi при несовпадении)
-    raise NotImplementedError
+    """Длина наибольшего собственного префикса, равного суффиксу; O(m)."""
+    pi = [0] * len(pattern)
+    for i in range(1, len(pattern)):
+        j = pi[i - 1]
+        while j > 0 and pattern[i] != pattern[j]:
+            j = pi[j - 1]
+        if pattern[i] == pattern[j]:
+            j += 1
+        pi[i] = j
+    return pi
 
 
 def kmp_search(text: str, pattern: str) -> tuple[list[int], int]:
-    """Поиск Кнута–Морриса–Пратта. Ожидаемая сложность: TODO.
+    """КМП, O(n+m); счётчик учитывает сравнения текста с шаблоном."""
+    n, m = len(text), len(pattern)
+    if not m or m > n:
+        return [], 0
+    pi = prefix_function(pattern)
+    occurrences, comparisons = [], 0
+    j = 0
+    for i, character in enumerate(text):
+        while True:
+            comparisons += 1
+            if character == pattern[j]:
+                j += 1
+                if j == m:
+                    occurrences.append(i - m + 1)
+                    j = pi[m - 1]
+                break
+            if j == 0:
+                break
+            j = pi[j - 1]
+    return occurrences, comparisons
 
-    После найденного вхождения продолжайте по префикс-функции —
-    перекрывающиеся вхождения не должны теряться.
-    """
-    # TODO: использовать prefix_function; считать сравнения символов
-    raise NotImplementedError
 
-
-def rabin_karp_search(text: str, pattern: str,
-                      base: int = 256, mod: int = 1_000_000_007) -> tuple[list[int], int]:
-    """Поиск Рабина–Карпа с полиномиальным хешем по модулю mod.
-
-    Хеш окна пересчитывается за O(1) при сдвиге на один символ.
-    При совпадении хешей ОБЯЗАТЕЛЬНА посимвольная проверка окна:
-    равенство хешей не гарантирует равенства строк (коллизии).
-    Ожидаемая сложность: TODO (средний и худший случаи).
-    """
-    # TODO: хеш шаблона и первого окна; скользящий пересчёт; проверка окна
-    raise NotImplementedError
+def rabin_karp_search(
+    text: str, pattern: str, base: int = 256, mod: int = 1_000_000_007
+) -> tuple[list[int], int]:
+    """Скользящий хеш и обязательная проверка каждого совпадения хешей."""
+    n, m = len(text), len(pattern)
+    if not m or m > n:
+        return [], 0
+    if base < 1 or mod < 2:
+        raise ValueError("base должен быть положительным, mod >= 2")
+    pattern_hash = window_hash = 0
+    for j in range(m):
+        pattern_hash = (pattern_hash * base + ord(pattern[j])) % mod
+        window_hash = (window_hash * base + ord(text[j])) % mod
+    high_power = pow(base, m - 1, mod)
+    occurrences, comparisons = [], 0
+    for start in range(n - m + 1):
+        if window_hash == pattern_hash:
+            for j in range(m):
+                comparisons += 1
+                if text[start + j] != pattern[j]:
+                    break
+            else:
+                occurrences.append(start)
+        if start < n - m:
+            window_hash = (
+                (window_hash - ord(text[start]) * high_power) * base
+                + ord(text[start + m])
+            ) % mod
+    return occurrences, comparisons
 
 
 def bad_char_table(pattern: str) -> dict[str, int]:
-    """Таблица плохого символа: для каждого символа шаблона — индекс его
-    последнего вхождения в pattern. Используется Бойером–Муром для сдвига.
+    """Индекс последнего вхождения каждого символа, O(m)."""
+    return {character: i for i, character in enumerate(pattern)}
+
+
+def good_suffix_table(pattern: str) -> list[int]:
+    """Сдвиги сильной эвристики хорошего суффикса; O(m) времени и памяти.
+
+    shift[j+1] используется после несовпадения в позиции j, shift[0] —
+    после полного совпадения. border хранит границы собственных суффиксов.
     """
-    # TODO: один проход по шаблону
-    raise NotImplementedError
+    m = len(pattern)
+    shift, border = [0] * (m + 1), [0] * (m + 1)
+    i, j = m, m + 1
+    border[i] = j
+    while i > 0:
+        while j <= m and pattern[i - 1] != pattern[j - 1]:
+            if shift[j] == 0:
+                shift[j] = j - i
+            j = border[j]
+        i -= 1
+        j -= 1
+        border[i] = j
+
+    # Если повтор подходящего суффикса отсутствует, совмещаем его
+    # с наиболее длинным подходящим префиксом.
+    j = border[0]
+    for i in range(m + 1):
+        if shift[i] == 0:
+            shift[i] = j
+        if i == j:
+            j = border[j]
+    return shift
 
 
 def boyer_moore_search(text: str, pattern: str) -> tuple[list[int], int]:
-    """Поиск Бойера–Мура: сравнение с конца шаблона, сдвиг по эвристике
-    плохого символа (сдвиг всегда не меньше 1).
-
-    Эвристика хорошего суффикса — дополнительное требование уровня «10»
-    рубрики; добавьте её отдельной таблицей и берите максимум сдвигов.
-    Ожидаемая сложность: TODO (средний и худший случаи).
-    """
-    # TODO: использовать bad_char_table; считать сравнения символов
-    raise NotImplementedError
+    """Бойер–Мур с плохим символом и хорошим суффиксом, включая перекрытия."""
+    n, m = len(text), len(pattern)
+    if not m or m > n:
+        return [], 0
+    last = bad_char_table(pattern)
+    suffix = good_suffix_table(pattern)
+    occurrences, comparisons = [], 0
+    start = 0
+    while start <= n - m:
+        j = m - 1
+        while j >= 0:
+            comparisons += 1
+            if text[start + j] != pattern[j]:
+                break
+            j -= 1
+        if j < 0:
+            occurrences.append(start)
+            start += suffix[0]
+        else:
+            bad_shift = j - last.get(text[start + j], -1)
+            start += max(1, bad_shift, suffix[j + 1])
+    return occurrences, comparisons
 
 
 # ---------------------------------------------------------------------------
@@ -110,7 +190,7 @@ def reference_occurrences(text: str, pattern: str) -> list[int]:
     return result
 
 
-def self_check() -> None:
+def self_check(seed: int = 47) -> None:
     """Граничные и типовые случаи + сверка всех алгоритмов с эталоном."""
     # эталон сам по себе должен вести себя ожидаемо
     assert reference_occurrences("aaaa", "aa") == [0, 1, 2]
@@ -136,7 +216,7 @@ def self_check() -> None:
 
     # сверка с эталоном на случайных строках над малым алфавитом:
     # короткий алфавит провоцирует и перекрытия, и коллизии хешей
-    rng = random.Random(0)
+    rng = random.Random(seed)
     for _ in range(300):
         text = "".join(rng.choice("ab") for _ in range(rng.randint(1, 60)))
         pattern = "".join(rng.choice("ab") for _ in range(rng.randint(1, 5)))
@@ -148,7 +228,28 @@ def self_check() -> None:
                 f"получено {occ}, ожидалось {expected}"
             )
             assert comparisons >= 0
-    print("self_check: OK")
+    # Намеренная коллизия: суммы ord("ba") и ord("ab") равны.
+    assert rabin_karp_search("ba", "ab", base=1, mod=2) == ([], 1)
+    for search in algorithms:
+        assert search("я🙂я🙂я", "я🙂я")[0] == [0, 2]
+        assert search("aaaa", "a")[0] == [0, 1, 2, 3]
+        assert search("xyzxyz", "xx")[0] == []
+        assert search("abababa", "aba")[0] == [0, 2, 4]
+    # Полный перебор малых двоичных строк проверяет обе эвристики сдвига.
+    from itertools import product
+
+    texts = ["".join(chars) for n in range(8) for chars in product("ab", repeat=n)]
+    patterns = [
+        "".join(chars) for m in range(1, 5) for chars in product("ab", repeat=m)
+    ]
+    for text in texts:
+        for pattern in patterns:
+            assert boyer_moore_search(text, pattern)[0] == reference_occurrences(
+                text, pattern
+            )
+    print(
+        "self_check: OK (300 случайных пар, Unicode, коллизия, 7650 пар для Бойера–Мура)"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -156,41 +257,45 @@ def self_check() -> None:
 #    полные наборы по варианту генерирует scripts/generate_data.py)
 # ---------------------------------------------------------------------------
 
-TEXT_SIZE = 100_000
 PATTERN_LENGTHS = [4, 16, 64]
 REPEATS = 5
+ROOT = Path(__file__).resolve().parents[2]
 
-# небольшой лексикон для естественно-подобного текста (частоты символов
-# и длины слов ближе к обычному тексту, чем равномерный случайный шум)
-LEXICON = [
-    "data", "search", "pattern", "index", "hash", "log", "event", "system",
-    "error", "server", "signal", "buffer", "stream", "packet", "record",
+ALGORITHMS = [
+    ("naive", naive_search),
+    ("kmp", kmp_search),
+    ("rabin_karp", rabin_karp_search),
+    ("boyer_moore", boyer_moore_search),
 ]
 
 
-def make_small_alphabet_text(rng: random.Random, length: int) -> str:
-    """Текст над малым алфавитом {a, b} — худший режим для наивного поиска."""
-    return "".join(rng.choice("ab") for _ in range(length))
-
-
-def make_natural_text(rng: random.Random, length: int) -> str:
-    """Естественно-подобный текст: случайные слова лексикона через пробел."""
-    words = []
-    total = 0
-    while total < length:
-        word = rng.choice(LEXICON)
-        words.append(word)
-        total += len(word) + 1
-    return " ".join(words)[:length]
-
-
-def plant_pattern(rng: random.Random, text: str, pattern: str, count: int) -> str:
-    """Вставить count гарантированных вхождений шаблона в копию текста."""
-    chars = list(text)
-    for _ in range(count):
-        pos = rng.randrange(0, len(chars) - len(pattern) + 1)
-        chars[pos:pos + len(pattern)] = pattern
-    return "".join(chars)
+def read_data(
+    data_dir: Path, variant: int
+) -> tuple[dict[str, str], list[tuple[str, str]]]:
+    manifest = json.loads((data_dir / "manifest.json").read_text(encoding="utf-8"))
+    if (
+        manifest["variant"] != variant
+        or manifest["seed"] != 30 + variant
+        or "texts" not in manifest["sets"]
+    ):
+        raise ValueError(
+            "Сгенерируйте тексты нужного варианта: scripts/generate_data.py --only texts"
+        )
+    filenames = {"texts_small_alphabet.txt": "small", "texts_natural.txt": "natural"}
+    texts = {
+        label: (data_dir / filename).read_text(encoding="utf-8").removesuffix("\n")
+        for filename, label in filenames.items()
+    }
+    patterns = [
+        (filenames[name], pattern)
+        for name, pattern in (
+            line.split("\t", 1)
+            for line in (data_dir / "patterns.txt")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+    ]
+    return texts, patterns
 
 
 def bench(search, text: str, pattern: str) -> float:
@@ -204,46 +309,136 @@ def bench(search, text: str, pattern: str) -> float:
     return statistics.median(times)
 
 
-def run_benchmarks(seed: int) -> None:
+def run_benchmarks(seed: int, data_dir: Path, out_dir: Path) -> None:
+    texts, supplied_patterns = read_data(data_dir, seed - 30)
     rng = random.Random(seed)
-    texts = {
-        "малый алфавит (ab)": make_small_alphabet_text(rng, TEXT_SIZE),
-        "естественно-подобный": make_natural_text(rng, TEXT_SIZE),
-    }
-    algorithms = [
-        ("наивный", naive_search),
-        ("КМП", kmp_search),
-        ("Рабин–Карп", rabin_karp_search),
-        ("Бойер–Мур", boyer_moore_search),
-    ]
+    # Отдельная реальная сверка всех шаблонов генератора.
+    for text_name, pattern in supplied_patterns:
+        text = texts[text_name]
+        expected = reference_occurrences(text, pattern)
+        assert expected, (text_name, pattern)
+        for name, search in ALGORITHMS:
+            assert search(text, pattern)[0] == expected, name
+
+    # Фиксированный размер текста позволяет сравнить влияние длины шаблона.
+    # Третий текст над {a,b} дополняет 7-буквенный набор генератора.
+    size = 100_000
+    texts = {name: text[:size] for name, text in texts.items()}
+    texts["binary"] = "".join(rng.choices("ab", k=size))
+    rows = []
     for text_name, text in texts.items():
         for m in PATTERN_LENGTHS:
-            # шаблон берём из самого текста (вхождение гарантировано)
-            # и дополнительно вставляем ещё несколько копий
             start = rng.randrange(0, len(text) - m + 1)
-            pattern = text[start:start + m]
-            sample = plant_pattern(rng, text, pattern, 5)
-            print(f"\nТекст: {text_name}, |T| = {len(sample)}, |P| = {m}")
-            for name, search in algorithms:
-                occurrences, comparisons = search(sample, pattern)
-                t = bench(search, sample, pattern)
-                print(f"  {name:<12} вхождений = {len(occurrences):>5}  "
-                      f"сравнений = {comparisons:>10}  t = {t:.6f} c")
-    # TODO: свести результаты в таблицы/графики (сравнения и время
-    #       в зависимости от длины шаблона и типа текста);
-    # TODO: сопоставить наблюдения с теоретическими оценками и написать
-    #       отчёт о применимости: когда выбирать КМП, Рабина–Карпа,
-    #       Бойера–Мура (размер алфавита, длина шаблона, характер текста).
+            pattern = text[start : start + m]
+            expected = reference_occurrences(text, pattern)
+            assert expected
+            for name, search in ALGORITHMS:
+                occurrences, comparisons = search(text, pattern)
+                assert occurrences == expected, name
+                elapsed = bench(search, text, pattern) * 1000
+                rows.append(
+                    (
+                        text_name,
+                        len(text),
+                        m,
+                        pattern,
+                        name,
+                        len(occurrences),
+                        comparisons,
+                        elapsed,
+                    )
+                )
+                print(
+                    f"{text_name:7} |P|={m:2} {name:12} найдено={len(occurrences):5} "
+                    f"сравнений={comparisons:7}, {elapsed:7.3f} мс"
+                )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with (out_dir / "lab07_benchmark.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(
+            (
+                "text",
+                "n",
+                "m",
+                "pattern",
+                "algorithm",
+                "occurrences",
+                "comparisons",
+                "ms",
+            )
+        )
+        writer.writerows(rows)
+    plot_results(rows, out_dir)
+    print(
+        f"Проверены все {len(supplied_patterns)} шаблонов генератора на полных текстах."
+    )
+
+
+def plot_results(rows, out_dir: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    labels = {
+        "naive": "Наивный",
+        "kmp": "КМП",
+        "rabin_karp": "Рабин–Карп",
+        "boyer_moore": "Бойер–Мур",
+    }
+    texts = (
+        ("binary", "Алфавит из 2 символов"),
+        ("small", "Алфавит из 7 символов"),
+        ("natural", "Естественно-подобный"),
+    )
+    fig, axes = plt.subplots(2, 3, figsize=(12, 7), layout="constrained")
+    for col, (text_name, title) in enumerate(texts):
+        for row, (metric, ylabel) in enumerate(
+            ((6, "Сравнения символов"), (7, "Время, мс"))
+        ):
+            ax = axes[row, col]
+            for name, _ in ALGORITHMS:
+                points = [
+                    point
+                    for point in rows
+                    if point[0] == text_name and point[4] == name
+                ]
+                ax.loglog(
+                    [point[2] for point in points],
+                    [point[metric] for point in points],
+                    "o-",
+                    label=labels[name],
+                )
+            ax.set(
+                title=title,
+                xlabel="Длина шаблона m",
+                ylabel=ylabel,
+                xticks=PATTERN_LENGTHS,
+            )
+            ax.set_xticklabels(PATTERN_LENGTHS)
+            ax.xaxis.set_minor_formatter(plt.NullFormatter())
+            ax.xaxis.set_minor_locator(plt.NullLocator())
+            ax.grid(True, which="major", alpha=0.25)
+    axes[0, 0].legend(fontsize=8, loc="best")
+    fig.savefig(out_dir / "lab07_comparison.png", dpi=135)
+    plt.close(fig)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--variant", type=int, required=True, help="номер варианта")
+    ap.add_argument("--data", type=Path, default=ROOT / "data" / "generated")
+    ap.add_argument("--out", type=Path, default=ROOT / "reports" / "lab07")
+    ap.add_argument(
+        "--check-only", action="store_true", help="только проверка реализаций"
+    )
     args = ap.parse_args()
     seed = 30 + args.variant
-    random.seed(seed)
-    self_check()
-    run_benchmarks(seed)
+    self_check(seed)
+    if not args.check_only:
+        run_benchmarks(seed, args.data, args.out)
 
 
 if __name__ == "__main__":

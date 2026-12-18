@@ -49,3 +49,15 @@
 
     python M2-sorting/attachments/lab04-mergesort-linear-heapsort-starter.py --variant 17
     python M3-trees/attachments/lab05-bst-starter.py --variant 17
+
+## Лабораторные работы № 6–8
+
+Тема — алгоритмы поиска и хеширование, вариант 17 (seed 47).
+
+| Работа | Реализация | Отчёт и результаты |
+| --- | --- | --- |
+| ЛР 6. Линейный, бинарный и интерполяционный поиск | [Код](data-structures-and-algorithms/M4-search-and-hashing/attachments/lab06-search-starter.py) | [Отчёт](data-structures-and-algorithms/reports/lab06/README.md) |
+| ЛР 7. Поиск подстрок | [Код](data-structures-and-algorithms/M4-search-and-hashing/attachments/lab07-substring-search-starter.py) | [Отчёт](data-structures-and-algorithms/reports/lab07/README.md) |
+| ЛР 8. Хеш-таблица с цепочками | [Код](data-structures-and-algorithms/M4-search-and-hashing/attachments/lab08-hash-table-starter.py) | [Отчёт](data-structures-and-algorithms/reports/lab08/README.md) |
+
+[Запуск ЛР 6–8 и текст для защиты](data-structures-and-algorithms/reports/README.md#лабораторные-работы-68).
