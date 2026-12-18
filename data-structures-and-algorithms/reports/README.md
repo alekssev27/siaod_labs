@@ -26,6 +26,7 @@
 - [ЛР 7 — поиск подстрок](lab07/README.md)
 - [ЛР 8 — хеш-таблица](lab08/README.md)
 - [Текст для защиты ЛР 6–8 (Word)](defense-lab06-08.docx)
+- [Защита по исходному коду ЛР 6–8 (Word)](defense-lab06-08-code.docx)
 
 Из каталога `data-structures-and-algorithms`, в окружении с установленными зависимостями:
 
